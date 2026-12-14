@@ -3,6 +3,8 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use App\Models\Tagihan;
 use App\Models\KategoriTagihan;
 use App\Services\AktivitasService;
@@ -10,6 +12,24 @@ use Carbon\Carbon;
 
 class TagihanController extends Controller
 {
+    /**
+     * Pastikan kolom nama_vendor tersedia dan kategori_id / vendor_id boleh kosong di PostgreSQL
+     */
+    private function ensureSchemaReady(): void
+    {
+        if (!Schema::hasColumn('tagihans', 'nama_vendor')) {
+            DB::statement('ALTER TABLE tagihans ADD COLUMN IF NOT EXISTS nama_vendor VARCHAR(255) NULL');
+        }
+
+        if (Schema::hasColumn('tagihans', 'kategori_id')) {
+            DB::statement('ALTER TABLE tagihans ALTER COLUMN kategori_id DROP NOT NULL');
+        }
+
+        if (Schema::hasColumn('tagihans', 'vendor_id')) {
+            DB::statement('ALTER TABLE tagihans ALTER COLUMN vendor_id DROP NOT NULL');
+        }
+    }
+
     /**
      * Halaman Tagihan
      */
@@ -43,6 +63,8 @@ class TagihanController extends Controller
      */
     public function store(Request $request)
     {
+        $this->ensureSchemaReady();
+
         $request->validate([
             'nomor_invoice'       => 'required|unique:tagihans,nomor_invoice',
             'nama_tagihan'        => 'required',
@@ -90,6 +112,8 @@ class TagihanController extends Controller
      */
     public function update(Request $request, Tagihan $tagihan)
     {
+        $this->ensureSchemaReady();
+
         $request->validate([
             'nomor_invoice'       => 'required|unique:tagihans,nomor_invoice,' . $tagihan->id,
             'nama_tagihan'        => 'required',
