@@ -32,9 +32,9 @@ class TagihanController extends Controller
             str_pad(Tagihan::count() + 1, 3, '0', STR_PAD_LEFT);
 
         return view('tagihan.index', compact(
-        'tagihans',
-        'kategoris',
-        'nextInvoice'
+            'tagihans',
+            'kategoris',
+            'nextInvoice'
         ));
     }
 
@@ -47,7 +47,7 @@ class TagihanController extends Controller
             'nomor_invoice'       => 'required|unique:tagihans,nomor_invoice',
             'nama_tagihan'        => 'required',
             'nama_vendor'         => 'required|string|max:255',
-            'kategori_id'         => 'required|exists:kategori_tagihans,id',
+            'kategori_id'         => 'nullable|exists:kategori_tagihans,id',
             'nominal'             => 'required|numeric|min:0',
             'tanggal_invoice'     => 'required|date',
             'tanggal_jatuh_tempo' => 'required|date|after_or_equal:tanggal_invoice',
@@ -60,7 +60,7 @@ class TagihanController extends Controller
 
         $tagihan = Tagihan::create([
             'user_id'             => auth()->id(),
-            'nama_vendor'         =>$request->nama_vendor,
+            'nama_vendor'         => $request->nama_vendor,
             'kategori_id'         => $request->kategori_id,
             'nomor_invoice'       => $request->nomor_invoice,
             'nama_tagihan'        => $request->nama_tagihan,
@@ -94,7 +94,7 @@ class TagihanController extends Controller
             'nomor_invoice'       => 'required|unique:tagihans,nomor_invoice,' . $tagihan->id,
             'nama_tagihan'        => 'required',
             'nama_vendor'         => 'required|string|max:255',
-            'kategori_id'         => 'required|exists:kategori_tagihans,id',
+            'kategori_id'         => 'nullable|exists:kategori_tagihans,id',
             'nominal'             => 'required|numeric|min:0',
             'tanggal_invoice'     => 'required|date',
             'tanggal_jatuh_tempo' => 'required|date|after_or_equal:tanggal_invoice',
@@ -106,7 +106,7 @@ class TagihanController extends Controller
             ->format('Y-m-d');
 
         $tagihan->update([
-            'nama_vendor'         =>$request->nama_vendor,
+            'nama_vendor'         => $request->nama_vendor,
             'kategori_id'         => $request->kategori_id,
             'nomor_invoice'       => $request->nomor_invoice,
             'nama_tagihan'        => $request->nama_tagihan,
