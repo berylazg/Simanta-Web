@@ -38,10 +38,10 @@
             <form method="GET" action="{{ route('tagihan.index') }}" style="flex:1;max-width:400px;">
                 <div class="search-box">
                     @include('partials.icon', ['name' => 'search'])
-                    <input type="text" name="search" placeholder="Cari no. invoice atau nama tagihan..." value="{{ request('search') }}">
+                    <input type="text" name="search" placeholder="Cari no. invoice, tagihan, atau vendor..." value="{{ request('search') }}">
                 </div>
             </form>
-            <button class="btn-primary" onclick="bukaModal()">
+            <button type="button" class="btn-primary" onclick="bukaModal()">
                 @include('partials.icon', ['name' => 'plus'])
                 Tambah Tagihan
             </button>
@@ -64,36 +64,43 @@
                         <th>Jatuh Tempo</th>
                         <th>Nominal</th>
                         <th>Status</th>
-                        <th width="120">Aksi</th>
+                        <th width="140">Aksi</th>
                     </tr>
                 </thead>
                 <tbody>
-                    <?php if ($tagihans->count() > 0): ?>
-                        <?php foreach ($tagihans as $t): ?>
+                    @if($tagihans->count() > 0)
+                        @foreach($tagihans as $t)
                         <tr>
-                            <td class="td-inv">{{ $t->nomor_invoice }}</td>
+                            <td class="td-inv">
+                                {{ $t->nomor_invoice }}
+                                @if($t->file_invoice)
+                                    <div class="td-sub">
+                                        <a href="{{ asset('storage/' . $t->file_invoice) }}" target="_blank" style="color:#005BAC;text-decoration:underline;">
+                                            Lihat Bukti Invoice
+                                        </a>
+                                    </div>
+                                @endif
+                            </td>
                             <td>
                                 {{ \Illuminate\Support\Str::limit($t->nama_tagihan, 40) }}
-                                <?php if ($t->nomor_kontrak): ?>
+                                @if($t->nomor_kontrak)
                                     <div class="td-sub">{{ $t->nomor_kontrak }}</div>
-                                <?php endif; ?>
+                                @endif
                             </td>
                             <td>{{ $t->nama_vendor ?? $t->vendor->nama_vendor ?? '-' }}</td>
                             <td><span class="kategori-badge">{{ $t->kategori?->nama_kategori ?? '-' }}</span></td>
-                            <td>{{ $t->tanggal_jatuh_tempo ? \Carbon\Carbon::parse($t->tanggal_jatuh_tempo)->format('d M Y') : '-' }}</td>
+                            <td>{{ $t->tanggal_jatuh_tempo ? $t->tanggal_jatuh_tempo->format('d M Y') : '-' }}</td>
                             <td>Rp {{ number_format($t->nominal, 0, ',', '.') }}</td>
                             <td>
-                                <?php if ($t->status === 'paid'): ?>
+                                @if($t->status === 'paid')
                                     <span class="badge badge-paid">Lunas</span>
-                                <?php elseif ($t->status === 'upcoming'): ?>
+                                @elseif($t->status === 'upcoming')
                                     <span class="badge badge-upcoming">Akan JT</span>
-                                <?php elseif ($t->status === 'overdue'): ?>
+                                @elseif($t->status === 'overdue')
                                     <span class="badge badge-overdue">Terlambat</span>
-                                <?php elseif ($t->status === 'archived'): ?>
-                                    <span class="badge badge-archived">Diarsipkan</span>
-                                <?php else: ?>
+                                @else
                                     <span class="badge badge-draft">Draft</span>
-                                <?php endif; ?>
+                                @endif
                             </td>
                             <td>
                                 <button
@@ -105,11 +112,12 @@
                                     data-nama="{{ $t->nama_tagihan }}"
                                     data-vendor="{{ $t->nama_vendor }}"
                                     data-kategori="{{ $t->kategori_id }}"
-                                    data-nominal="{{ $t->nominal }}"
-                                    data-invoice_date="{{ $t->tanggal_invoice }}"
-                                    data-jt="{{ $t->tanggal_jatuh_tempo }}"
+                                    data-nominal="{{ (float) $t->nominal == (int) $t->nominal ? (int) $t->nominal : $t->nominal }}"
+                                    data-invoice_date="{{ $t->tanggal_invoice ? $t->tanggal_invoice->format('Y-m-d') : '' }}"
+                                    data-jt="{{ $t->tanggal_jatuh_tempo ? $t->tanggal_jatuh_tempo->format('Y-m-d') : '' }}"
                                     data-status="{{ $t->status }}"
                                     data-deskripsi="{{ $t->deskripsi }}"
+                                    data-file="{{ $t->file_invoice ? asset('storage/' . $t->file_invoice) : '' }}"
                                     onclick="editTagihan(this)">
                                     @include('partials.icon', ['name' => 'edit'])
                                 </button>
@@ -121,6 +129,7 @@
                                     @csrf
                                     @method('DELETE')
                                     <button
+                                        type="submit"
                                         class="btn-delete"
                                         onclick="return confirm('Hapus tagihan ini?')">
                                         @include('partials.icon', ['name' => 'trash'])
@@ -128,14 +137,14 @@
                                 </form>
                             </td>
                         </tr>
-                        <?php endforeach; ?>
-                    <?php else: ?>
+                        @endforeach
+                    @else
                         <tr>
                             <td colspan="8" style="text-align:center;color:#94a3b8;padding:40px;">
                                 Belum ada data tagihan
                             </td>
                         </tr>
-                    <?php endif; ?>
+                    @endif
                 </tbody>
             </table>
         </div>
@@ -147,13 +156,13 @@
     <div class="modal">
         <div class="modal-header">
             <div>
-                <h3>Tambah Tagihan Baru</h3>
-                <p>Isi formulir data tagihan operasional perusahaan</p>
+                <h3 id="modalTitle">Tambah Tagihan Baru</h3>
+                <p id="modalSubtitle">Isi formulir data tagihan operasional perusahaan</p>
             </div>
-            <button class="modal-close" onclick="tutupModal()">✕</button>
+            <button type="button" class="modal-close" onclick="tutupModal()">✕</button>
         </div>
 
-        <form id="formTagihan" method="POST" action="{{ route('tagihan.store') }}">
+        <form id="formTagihan" method="POST" action="{{ route('tagihan.store') }}" enctype="multipart/form-data">
             @csrf
             <div class="modal-body">
 
@@ -187,16 +196,17 @@
                             value="{{ old('nama_vendor') }}"
                             placeholder="Masukkan nama vendor"
                             required>
+                        @error('nama_vendor')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
                     <div class="form-group">
-                        <label>Kategori</label>
-                        <select id="kategori_id" name="kategori_id">
+                        <label>Kategori <span class="required">*</span></label>
+                        <select id="kategori_id" name="kategori_id" required>
                             <option value="">-- Pilih Kategori --</option>
-                            <?php foreach ($kategoris as $k): ?>
+                            @foreach($kategoris as $k)
                                 <option value="{{ $k->id }}" {{ old('kategori_id') == $k->id ? 'selected' : '' }}>
                                     {{ $k->nama_kategori }}
                                 </option>
-                            <?php endforeach; ?>
+                            @endforeach
                         </select>
                         @error('kategori_id')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
@@ -207,7 +217,7 @@
                         <label>Nominal (Rp) <span class="required">*</span></label>
                         <div class="input-prefix">
                             <span>Rp</span>
-                            <input type="number" id="nominal" name="nominal" value="{{ old('nominal') }}" placeholder="Contoh: 5000000" min="0" required>
+                            <input type="number" id="nominal" name="nominal" value="{{ old('nominal') }}" placeholder="Contoh: 5000000" min="0" step="any" required>
                         </div>
                         @error('nominal')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
@@ -238,8 +248,8 @@
                             <option value="">-- Pilih Status --</option>
                             <option value="draft"    {{ old('status') == 'draft'    ? 'selected' : '' }}>Draft</option>
                             <option value="upcoming" {{ old('status') == 'upcoming' ? 'selected' : '' }}>Akan Jatuh Tempo</option>
+                            <option value="overdue"  {{ old('status') == 'overdue'  ? 'selected' : '' }}>Terlambat</option>
                             <option value="paid"     {{ old('status') == 'paid'     ? 'selected' : '' }}>Lunas</option>
-                            <option value="archived" {{ old('status') == 'archived' ? 'selected' : '' }}>Diarsipkan</option>
                         </select>
                         @error('status')<div class="field-error">{{ $message }}</div>@enderror
                     </div>
@@ -247,14 +257,17 @@
 
                 <div class="form-row full">
                     <div class="form-group">
-                        <label>Upload Invoice (PDF)</label>
+                        <label>Upload Bukti Invoice (PDF / Gambar)</label>
                         <input
                             type="file"
                             id="file_invoice"
                             name="file_invoice"
-                            accept=".pdf,application/pdf">
+                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
                         <div class="hint">
-                            Format PDF • Maksimal 10 MB
+                            Format PDF, JPG, JPEG, atau PNG • Maksimal 10 MB
+                        </div>
+                        <div id="existingInvoiceWrap" style="display:none;margin-top:6px;font-size:12px;">
+                            File saat ini: <a id="existingInvoiceLink" href="#" target="_blank" style="color:#005BAC;text-decoration:underline;">Lihat Bukti Invoice</a>
                         </div>
                         @error('file_invoice')
                             <div class="field-error">{{ $message }}</div>
@@ -273,15 +286,38 @@
 </div>
 
 <script>
-    function bukaModal() {
+    function updateReminderPreview(dateStr) {
+        const reminderInput = document.getElementById('reminderDate');
+        if (!dateStr) {
+            reminderInput.value = '';
+            reminderInput.placeholder = 'Otomatis';
+            return;
+        }
+        const jt = new Date(dateStr + 'T00:00:00');
+        jt.setDate(jt.getDate() - 7);
+        reminderInput.value = jt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+    }
+
+    function bukaModal(resetForm = true) {
+        document.getElementById('modalTitle').textContent = 'Tambah Tagihan Baru';
+        document.getElementById('modalSubtitle').textContent = 'Isi formulir data tagihan operasional perusahaan';
         document.getElementById('formTagihan').action = "{{ route('tagihan.store') }}";
 
-        let method = document.getElementById('methodPUT');
+        const method = document.getElementById('methodPUT');
         if (method) {
             method.remove();
         }
 
-        document.getElementById('formTagihan').reset();
+        document.getElementById('existingInvoiceWrap').style.display = 'none';
+
+        if (resetForm) {
+            document.getElementById('formTagihan').reset();
+            document.getElementById('nomor_invoice').value = "{{ $nextInvoice }}";
+            updateReminderPreview('');
+        } else {
+            updateReminderPreview(document.getElementById('jatuhTempo').value);
+        }
+
         document.getElementById('modalOverlay').classList.add('active');
         document.body.style.overflow = 'hidden';
     }
@@ -296,52 +332,52 @@
     });
 
     document.getElementById('jatuhTempo').addEventListener('change', function() {
-        if (this.value) {
-            const jt = new Date(this.value);
-            jt.setDate(jt.getDate() - 7);
-            const reminder = jt.toLocaleDateString('id-ID', { day:'2-digit', month:'long', year:'numeric' });
-            document.getElementById('reminderDate').placeholder = reminder;
-        }
+        updateReminderPreview(this.value);
     });
 
     @if($errors->any())
-        window.onload = () => bukaModal();
+        window.onload = () => bukaModal(false);
     @endif
+
+    function editTagihan(btn) {
+        bukaModal(true);
+
+        document.getElementById('modalTitle').textContent = 'Edit Tagihan';
+        document.getElementById('modalSubtitle').textContent = 'Perbarui data tagihan operasional';
+        document.getElementById('formTagihan').action = "/tagihan/" + btn.dataset.id;
+
+        if (!document.getElementById('methodPUT')) {
+            const method = document.createElement('input');
+            method.type = 'hidden';
+            method.name = '_method';
+            method.value = 'PUT';
+            method.id = 'methodPUT';
+            document.getElementById('formTagihan').appendChild(method);
+        }
+
+        document.getElementById('nomor_invoice').value = btn.dataset.invoice || '';
+        document.getElementById('nomor_kontrak').value = btn.dataset.kontrak || '';
+        document.getElementById('nama_tagihan').value = btn.dataset.nama || '';
+        document.getElementById('nama_vendor').value = btn.dataset.vendor || '';
+        document.getElementById('kategori_id').value = btn.dataset.kategori || '';
+        document.getElementById('nominal').value = btn.dataset.nominal || '';
+        document.getElementById('tanggal_invoice').value = btn.dataset.invoice_date || '';
+        document.getElementById('jatuhTempo').value = btn.dataset.jt || '';
+        document.getElementById('status').value = btn.dataset.status || '';
+        updateReminderPreview(btn.dataset.jt || '');
+
+        const existingWrap = document.getElementById('existingInvoiceWrap');
+        const existingLink = document.getElementById('existingInvoiceLink');
+        if (btn.dataset.file) {
+            existingLink.href = btn.dataset.file;
+            existingWrap.style.display = 'block';
+        } else {
+            existingWrap.style.display = 'none';
+        }
+    }
 </script>
 
 @include('partials.notif-script')
-
-<script>
-function editTagihan(btn) {
-    bukaModal();
-
-    document.getElementById('formTagihan').action = "/tagihan/" + btn.dataset.id;
-
-    if (!document.getElementById('methodPUT')) {
-        let method = document.createElement('input');
-        method.type = 'hidden';
-        method.name = '_method';
-        method.value = 'PUT';
-        method.id = 'methodPUT';
-        document.getElementById('formTagihan').appendChild(method);
-    }
-
-    document.getElementById('nomor_invoice').value = btn.dataset.invoice;
-    document.getElementById('nomor_kontrak').value = btn.dataset.kontrak;
-    document.getElementById('nama_tagihan').value = btn.dataset.nama;
-    document.getElementById('nama_vendor').value = btn.dataset.vendor;
-    document.getElementById('kategori_id').value = btn.dataset.kategori || '';
-    document.getElementById('nominal').value = btn.dataset.nominal;
-    document.getElementById('tanggal_invoice').value = btn.dataset.invoice_date;
-    document.getElementById('jatuhTempo').value = btn.dataset.jt;
-    document.getElementById('status').value = btn.dataset.status;
-
-    const deskripsiEl = document.getElementById('deskripsi');
-    if (deskripsiEl) {
-        deskripsiEl.value = btn.dataset.deskripsi || '';
-    }
-}
-</script>
 
 </body>
 </html>
