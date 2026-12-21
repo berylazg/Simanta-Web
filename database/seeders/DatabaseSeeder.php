@@ -14,13 +14,16 @@ class DatabaseSeeder extends Seeder
             KategoriTagihanSeeder::class,
         ]);
 
-        User::firstOrCreate(
+        $user = User::firstOrCreate(
             ['email' => 'admin@simanta.com'],
             [
                 'name'     => 'Admin SIMANTA',
                 'password' => Hash::make('password123'),
-                'role'     => 'admin',
             ]
         );
+
+        if (!$user->email_verified_at) {
+            $user->forceFill(['email_verified_at' => now()])->save();
+        }
     }
 }
