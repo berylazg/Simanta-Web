@@ -3,24 +3,21 @@
 namespace App\Http\Controllers;
 
 use App\Models\Notifikasi;
-use Illuminate\Http\Request;
 
 class NotifikasiController extends Controller
 {
-    // Ambil data notifikasi untuk dropdown lonceng
     public function data()
     {
-        $notifikasi = Notifikasi::with('tagihan')
-            ->orderBy('created_at', 'desc')
+        $notifikasi = Notifikasi::orderBy('created_at', 'desc')
             ->limit(20)
             ->get()
             ->map(function ($n) {
                 return [
-                    'id'       => $n->id,
-                    'tipe'     => $n->tipe,
-                    'pesan'    => $n->pesan,
-                    'is_read'  => $n->is_read,
-                    'waktu'    => $n->created_at->diffForHumans(),
+                    'id'      => $n->id,
+                    'tipe'    => $n->tipe,
+                    'pesan'   => $n->pesan,
+                    'is_read' => $n->is_read,
+                    'waktu'   => $n->created_at?->diffForHumans() ?? '-',
                 ];
             });
 
@@ -32,7 +29,6 @@ class NotifikasiController extends Controller
         ]);
     }
 
-    // Tandai 1 notifikasi sebagai dibaca
     public function tandaiDibaca($id)
     {
         $notif = Notifikasi::findOrFail($id);
@@ -41,7 +37,6 @@ class NotifikasiController extends Controller
         return response()->json(['success' => true]);
     }
 
-    // Tandai semua notifikasi sebagai dibaca
     public function tandaiSemuaDibaca()
     {
         Notifikasi::where('is_read', false)->update(['is_read' => true]);
