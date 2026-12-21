@@ -15,7 +15,6 @@
 
 @include('partials.sidebar', ['active' => 'monitoring'])
 
-{{-- MAIN --}}
 <div class="main">
 
     @include('partials.topbar', [
@@ -61,12 +60,11 @@
 
                 <select name="nama_vendor">
                     <option value="">Semua Vendor</option>
-                        @foreach($vendors as $vendor)
-                            <option value="{{ $vendor }}"
-                                {{ request('nama_vendor') == $vendor ? 'selected' : '' }}>
-                                {{ $vendor }}
-                            </option>
-                        @endforeach
+                    @foreach($vendors as $vendor)
+                        <option value="{{ $vendor }}" {{ request('nama_vendor') == $vendor ? 'selected' : '' }}>
+                            {{ $vendor }}
+                        </option>
+                    @endforeach
                 </select>
 
                 <select name="kategori_id">
@@ -84,7 +82,6 @@
                     <option value="upcoming" {{ request('status') == 'upcoming' ? 'selected' : '' }}>Akan Jatuh Tempo</option>
                     <option value="paid"     {{ request('status') == 'paid'     ? 'selected' : '' }}>Lunas</option>
                     <option value="overdue"  {{ request('status') == 'overdue'  ? 'selected' : '' }}>Terlambat</option>
-                    <option value="archived" {{ request('status') == 'archived' ? 'selected' : '' }}>Diarsipkan</option>
                 </select>
 
                 <button type="submit" class="btn-filter">Cari</button>
@@ -129,10 +126,10 @@
                             @if($t->tanggal_jatuh_tempo)
                                 @if($t->status === 'overdue')
                                     <span class="td-red">{{ $t->tanggal_jatuh_tempo->format('d M Y') }}</span>
-                                    <div class="td-sub td-red">Terlambat {{ (int) now()->diffInDays($t->tanggal_jatuh_tempo) }} hari</div>
+                                    <div class="td-sub td-red">Terlambat {{ (int) now()->diffInDays($t->tanggal_jatuh_tempo, true) }} hari</div>
                                 @elseif($t->status === 'upcoming')
                                     <span class="td-orange">{{ $t->tanggal_jatuh_tempo->format('d M Y') }}</span>
-                                    <div class="td-sub td-orange">{{ (int) $t->tanggal_jatuh_tempo->diffInDays(now()) }} hari lagi</div>
+                                    <div class="td-sub td-orange">{{ (int) $t->tanggal_jatuh_tempo->diffInDays(now(), true) }} hari lagi</div>
                                 @else
                                     {{ $t->tanggal_jatuh_tempo->format('d M Y') }}
                                 @endif
@@ -148,19 +145,17 @@
                                 <span class="badge badge-upcoming">Akan JT</span>
                             @elseif($t->status === 'overdue')
                                 <span class="badge badge-overdue">Terlambat</span>
-                            @elseif($t->status === 'archived')
-                                <span class="badge badge-archived">Diarsipkan</span>
                             @else
                                 <span class="badge badge-draft">Draft</span>
                             @endif
                         </td>
                         <td>
                             @php $lastReminder = $t->reminders->sortByDesc('waktu_kirim')->first(); @endphp
-                                @if($lastReminder && $lastReminder->status_kirim === 'terkirim')
+                            @if($lastReminder && $lastReminder->status_kirim === 'terkirim')
                                 <span class="reminder-badge sent">✔ Terkirim</span>
-                                @elseif($lastReminder && $lastReminder->status_kirim === 'dijadwalkan')
+                            @elseif($lastReminder && $lastReminder->status_kirim === 'dijadwalkan')
                                 <span class="reminder-badge sched">🕐 Dijadwalkan</span>
-                                @else
+                            @else
                                 <span class="reminder-badge none">— Belum</span>
                             @endif
                         </td>
