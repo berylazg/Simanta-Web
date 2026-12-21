@@ -9,40 +9,51 @@ class Tagihan extends Model
     protected $table = 'tagihans';
 
     protected $fillable = [
-        'user_id', 'nama_vendor', 'kategori_id',
-        'nomor_invoice', 'nama_tagihan', 'nomor_kontrak',
-        'nominal', 'tanggal_invoice', 'tanggal_jatuh_tempo',
-        'tanggal_reminder', 'status', 'deskripsi', 'file_invoice'
+        'user_id',
+        'vendor_id',
+        'nama_vendor',
+        'kategori_id',
+        'nomor_invoice',
+        'nama_tagihan',
+        'nomor_kontrak',
+        'nominal',
+        'tanggal_invoice',
+        'tanggal_jatuh_tempo',
+        'tanggal_reminder',
+        'status',
+        'deskripsi',
+        'file_invoice',
     ];
 
     protected $casts = [
-        'tanggal_invoice'      => 'date',
-        'tanggal_jatuh_tempo'  => 'date',
-        'tanggal_reminder'     => 'date',
-        'nominal'              => 'decimal:2',
+        'tanggal_invoice'     => 'date',
+        'tanggal_jatuh_tempo' => 'date',
+        'tanggal_reminder'    => 'date',
+        'nominal'             => 'decimal:2',
     ];
 
-    // Relasi ke kategori
+    public function vendor()
+    {
+        return $this->belongsTo(Vendor::class, 'vendor_id');
+    }
+
     public function kategori()
     {
         return $this->belongsTo(KategoriTagihan::class, 'kategori_id');
     }
 
-    // Relasi ke pembayaran
     public function pembayaran()
     {
         return $this->hasOne(Pembayaran::class, 'tagihan_id');
     }
 
-    // Relasi ke Notifikasi
     public function notifikasi()
-{
-    return $this->hasMany(Notifikasi::class);
-}
+    {
+        return $this->hasMany(Notifikasi::class);
+    }
 
-    // Relasi ke reminder
     public function reminders()
     {
-    return $this->hasMany(Reminder::class, 'tagihan_id');
+        return $this->hasMany(Reminder::class, 'tagihan_id');
     }
 }
