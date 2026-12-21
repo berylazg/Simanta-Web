@@ -7,11 +7,12 @@ use App\Http\Controllers\NotifikasiController;
 use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\TagihanController;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
-    return view('auth.login');
+    return Auth::check() ? redirect()->route('dashboard') : view('auth.login');
 });
 
 Route::middleware(['auth'])->group(function () {
