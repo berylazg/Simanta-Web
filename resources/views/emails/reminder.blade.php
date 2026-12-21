@@ -6,13 +6,11 @@
 <body style="font-family: 'Segoe UI', sans-serif; background:#f1f5f9; margin:0; padding:24px;">
     <div style="max-width:520px;margin:0 auto;background:white;border-radius:12px;overflow:hidden;">
 
-        {{-- Header --}}
         <div style="background:#005BAC;padding:24px;text-align:center;">
             <h1 style="color:white;font-size:20px;margin:0;">📋 SIMANTA</h1>
             <p style="color:rgba(255,255,255,0.7);font-size:11px;margin:4px 0 0;">Surveyor Indonesia Manajemen Tagihan</p>
         </div>
 
-        {{-- Body --}}
         <div style="padding:28px 24px;">
 
             @if($tagihan->status === 'overdue')
@@ -39,11 +37,11 @@
                 </tr>
                 <tr>
                     <td style="padding:8px 0;color:#94a3b8;font-size:12px;">Vendor</td>
-                    <td style="padding:8px 0;color:#1e293b;font-size:13px;font-weight:600;">{{ $tagihan->vendor->nama_vendor ?? '-' }}</td>
+                    <td style="padding:8px 0;color:#1e293b;font-size:13px;font-weight:600;">{{ $tagihan->nama_vendor ?? $tagihan->vendor?->nama_vendor ?? '-' }}</td>
                 </tr>
                 <tr>
                     <td style="padding:8px 0;color:#94a3b8;font-size:12px;">Jatuh Tempo</td>
-                    <td style="padding:8px 0;color:#1e293b;font-size:13px;font-weight:600;">{{ $tagihan->tanggal_jatuh_tempo->format('d F Y') }}</td>
+                    <td style="padding:8px 0;color:#1e293b;font-size:13px;font-weight:600;">{{ $tagihan->tanggal_jatuh_tempo ? $tagihan->tanggal_jatuh_tempo->format('d F Y') : '-' }}</td>
                 </tr>
                 <tr>
                     <td style="padding:8px 0;color:#94a3b8;font-size:12px;">Nominal</td>
@@ -57,7 +55,6 @@
 
         </div>
 
-        {{-- Footer --}}
         <div style="background:#f8fafc;padding:16px 24px;text-align:center;border-top:1px solid #f1f5f9;">
             <p style="color:#94a3b8;font-size:11px;margin:0;">
                 Email otomatis dari sistem SIMANTA<br>
