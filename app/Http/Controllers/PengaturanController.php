@@ -2,54 +2,64 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\ReminderSetting;
-use App\Models\Reminder;
-use Illuminate\Support\Facades\Mail;
 use App\Mail\TestReminderMail;
+use App\Models\Reminder;
+use App\Models\ReminderSetting;
 use App\Services\AktivitasService;
+use Carbon\Carbon;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Mail;
 
 class PengaturanController extends Controller
 {
     public function index()
     {
-    $setting = ReminderSetting::first();
+        $setting = ReminderSetting::first();
 
-    $reminders = Reminder::with('tagihan')
-                    ->latest()
-                    ->take(10)
-                    ->get();
+        $reminders = Reminder::with('tagihan')
+            ->latest()
+            ->take(10)
+            ->get();
 
-    return view(
-        'pengaturan.index',
-        compact(
+        $today = Carbon::today();
+        $totalHariIni = Reminder::whereDate('created_at', $today)->count();
+        $berhasilHariIni = Reminder::whereDate('created_at', $today)
+            ->where('status_kirim', 'terkirim')
+            ->count();
+        $gagalHariIni = Reminder::whereDate('created_at', $today)
+            ->where('status_kirim', 'gagal')
+            ->count();
+
+        return view('pengaturan.index', compact(
             'setting',
-            'reminders'
-            )
-        );
+            'reminders',
+            'totalHariIni',
+            'berhasilHariIni',
+            'gagalHariIni'
+        ));
     }
 
     public function update(Request $request)
     {
-        $request->validate([
-        'admin_email' => 'required|email'
+        $validated = $request->validate([
+            'admin_email'   => 'required|email|max:255',
+            'reminder_time' => 'nullable|date_format:H:i',
+        ], [
+            'admin_email.required'      => 'Email admin wajib diisi.',
+            'admin_email.email'         => 'Format email admin tidak valid.',
+            'reminder_time.date_format' => 'Format jam reminder harus JJ:MM.',
         ]);
-        $setting = ReminderSetting::first();
 
-        if (!$setting) {
-            $setting = new ReminderSetting();
-        }
+        $setting = ReminderSetting::first() ?? new ReminderSetting();
 
-        $setting->status = $request->has('status');
-
-        $setting->admin_email = $request->admin_email;
-        $setting->reminder_time = $request->reminder_time;
-
-        $setting->h30 = $request->has('h30');
-        $setting->h14 = $request->has('h14');
-        $setting->h7 = $request->has('h7');
-        $setting->h3 = $request->has('h3');
-        $setting->h1 = $request->has('h1');
+        $setting->status        = $request->boolean('status');
+        $setting->admin_email   = $validated['admin_email'];
+        $setting->reminder_time = $validated['reminder_time'] ?? '08:00';
+        $setting->h30           = $request->boolean('h30');
+        $setting->h14           = $request->boolean('h14');
+        $setting->h7            = $request->boolean('h7');
+        $setting->h3            = $request->boolean('h3');
+        $setting->h1            = $request->boolean('h1');
 
         $setting->save();
 
@@ -57,8 +67,8 @@ class PengaturanController extends Controller
             'Update Pengaturan Reminder',
             'ReminderSetting',
             $setting->id,
-            'Pengaturan reminder diperbarui. Email: '.$setting->admin_email.
-            ', Jam: '.$setting->reminder_time
+            'Pengaturan reminder diperbarui. Email: ' . $setting->admin_email .
+            ', Jam: ' . $setting->reminder_time
         );
 
         return redirect()->route('pengaturan.index')
@@ -74,31 +84,26 @@ class PengaturanController extends Controller
         }
 
         try {
+            Mail::to($setting->admin_email)->send(new TestReminderMail());
 
-            Mail::to($setting->admin_email)
-                ->send(new TestReminderMail());
-            
             AktivitasService::log(
                 'Test Email',
                 'Reminder',
                 null,
-                'Email percobaan berhasil dikirim ke '.$setting->admin_email
+                'Email percobaan berhasil dikirim ke ' . $setting->admin_email
             );
 
-            return back()->with('success', 'Email percobaan berhasil dikirim.');
-
-        } catch (\Exception $e) {
-
+            return back()->with('success', 'Email percobaan berhasil dikirim ke ' . $setting->admin_email . '.');
+        } catch (\Throwable $e) {
             AktivitasService::log(
                 'Test Email Gagal',
                 'Reminder',
                 null,
-                'Gagal mengirim email percobaan ke '.$setting->admin_email.
-                '. Error: '.$e->getMessage()
+                'Gagal mengirim email percobaan ke ' . $setting->admin_email .
+                '. Error: ' . $e->getMessage()
             );
-            
-            return back()->with('error', 'Gagal mengirim email: '.$e->getMessage());
 
+            return back()->with('error', 'Gagal mengirim email: ' . $e->getMessage());
         }
     }
 }
