@@ -171,6 +171,7 @@
 
         <form id="formTagihan" method="POST" action="{{ route('tagihan.store') }}" enctype="multipart/form-data">
             @csrf
+            <input type="hidden" id="edit_id" name="edit_id" value="{{ old('edit_id') }}">
             <div class="modal-body">
 
                 <div class="form-row">
@@ -361,18 +362,51 @@
             return;
         }
         const jt = new Date(dateStr + 'T00:00:00');
+        if (Number.isNaN(jt.getTime())) {
+            reminderInput.value = '';
+            reminderInput.placeholder = 'Otomatis';
+            return;
+        }
         jt.setDate(jt.getDate() - 7);
         reminderInput.value = jt.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
     }
 
     function bukaModal(resetForm = true) {
-        document.getElementById('modalTitle').textContent = 'Tambah Tagihan Baru';
-        document.getElementById('modalSubtitle').textContent = 'Isi formulir data tagihan operasional perusahaan';
-        document.getElementById('formTagihan').action = "{{ route('tagihan.store') }}";
+        const form = document.getElementById('formTagihan');
+        const existingMethod = document.getElementById('methodPUT');
+        const editIdEl = document.getElementById('edit_id');
 
-        const method = document.getElementById('methodPUT');
-        if (method) {
-            method.remove();
+        if (resetForm) {
+            form.reset();
+            editIdEl.value = '';
+            document.getElementById('nomor_invoice').value = "{{ $nextInvoice }}";
+            updateReminderPreview('');
+        }
+
+        const editId = !resetForm ? (editIdEl.value || '').trim() : '';
+        if (editId) {
+            document.getElementById('modalTitle').textContent = 'Edit Tagihan';
+            document.getElementById('modalSubtitle').textContent = 'Perbarui data tagihan operasional';
+            form.action = "/tagihan/" + encodeURIComponent(editId);
+            if (!existingMethod) {
+                const method = document.createElement('input');
+                method.type = 'hidden';
+                method.name = '_method';
+                method.value = 'PUT';
+                method.id = 'methodPUT';
+                form.appendChild(method);
+            }
+            updateReminderPreview(document.getElementById('jatuhTempo').value);
+        } else {
+            document.getElementById('modalTitle').textContent = 'Tambah Tagihan Baru';
+            document.getElementById('modalSubtitle').textContent = 'Isi formulir data tagihan operasional perusahaan';
+            form.action = "{{ route('tagihan.store') }}";
+            if (existingMethod) {
+                existingMethod.remove();
+            }
+            if (!resetForm) {
+                updateReminderPreview(document.getElementById('jatuhTempo').value);
+            }
         }
 
         resetInvoicePreview();
@@ -380,14 +414,6 @@
         const existingImg = document.getElementById('existingInvoiceImg');
         existingImg.src = '';
         existingImg.style.display = 'none';
-
-        if (resetForm) {
-            document.getElementById('formTagihan').reset();
-            document.getElementById('nomor_invoice').value = "{{ $nextInvoice }}";
-            updateReminderPreview('');
-        } else {
-            updateReminderPreview(document.getElementById('jatuhTempo').value);
-        }
 
         document.getElementById('modalOverlay').classList.add('active');
         document.body.style.overflow = 'hidden';
@@ -415,7 +441,8 @@
 
         document.getElementById('modalTitle').textContent = 'Edit Tagihan';
         document.getElementById('modalSubtitle').textContent = 'Perbarui data tagihan operasional';
-        document.getElementById('formTagihan').action = "/tagihan/" + btn.dataset.id;
+        document.getElementById('edit_id').value = btn.dataset.id || '';
+        document.getElementById('formTagihan').action = "/tagihan/" + encodeURIComponent(btn.dataset.id || '');
 
         if (!document.getElementById('methodPUT')) {
             const method = document.createElement('input');
