@@ -37,22 +37,6 @@ class DashboardController extends Controller
             ->limit(6)
             ->get();
 
-        $bulanList = [];
-        for ($i = 5; $i >= 0; $i--) {
-            $bulan = Carbon::now()->startOfMonth()->subMonthsNoOverflow($i);
-            $bulanList[] = [
-                'label'  => $bulan->translatedFormat('M Y'),
-                'paid'   => Tagihan::where('status', 'paid')
-                    ->whereYear('tanggal_jatuh_tempo', $bulan->year)
-                    ->whereMonth('tanggal_jatuh_tempo', $bulan->month)
-                    ->sum('nominal'),
-                'unpaid' => Tagihan::whereIn('status', ['upcoming', 'overdue'])
-                    ->whereYear('tanggal_jatuh_tempo', $bulan->year)
-                    ->whereMonth('tanggal_jatuh_tempo', $bulan->month)
-                    ->sum('nominal'),
-            ];
-        }
-
         $statusDistribusi = [
             'paid'     => $lunas,
             'upcoming' => Tagihan::where('status', 'upcoming')->count(),
@@ -64,13 +48,11 @@ class DashboardController extends Controller
             'totalTagihan',
             'belumDibayar',
             'terlambat',
-            'lunas',
             'reminderTerkirim',
             'jatuhTempoMingguIni',
             'totalNilaiTagihan',
             'tagihanPenting',
             'aktivitasTerbaru',
-            'bulanList',
             'statusDistribusi'
         ));
     }
