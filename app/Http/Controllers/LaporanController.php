@@ -67,7 +67,7 @@ class LaporanController extends Controller
 
         $bulanList = [];
         for ($i = 5; $i >= 0; $i--) {
-            $b = Carbon::now()->subMonths($i);
+            $b = Carbon::now()->startOfMonth()->subMonthsNoOverflow($i);
             $q = Tagihan::query();
 
             if ($vendorLower)                    $applyVendorFilter($q);
