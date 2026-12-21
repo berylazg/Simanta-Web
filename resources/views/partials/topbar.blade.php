@@ -23,6 +23,10 @@
                 <span id="notifBadge" class="notif-badge">0</span>
             </button>
             <div id="notifDropdown" class="notif-dropdown">
+                <div style="display:flex;justify-content:space-between;align-items:center;padding:10px 12px;border-bottom:1px solid #f1f5f9;">
+                    <strong style="font-size:13px;color:#1e293b;">Notifikasi</strong>
+                    <button type="button" onclick="bacaSemuaNotif()" style="font-size:11px;color:#005BAC;background:none;border:none;cursor:pointer;">Tandai semua dibaca</button>
+                </div>
                 <div id="notifList"></div>
             </div>
         </div>
@@ -33,7 +37,7 @@
             </div>
 
             <div class="user-chip-text">
-                <p>{{ Str::limit(auth()->user()->name,16) }}</p>
+                <p>{{ \Illuminate\Support\Str::limit(auth()->user()->name, 16) }}</p>
                 <span>Administrator</span>
             </div>
         </div>
