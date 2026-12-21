@@ -87,7 +87,7 @@
                                     <div class="td-sub">{{ $t->nomor_kontrak }}</div>
                                 @endif
                             </td>
-                            <td>{{ $t->nama_vendor ?? $t->vendor->nama_vendor ?? '-' }}</td>
+                            <td>{{ $t->nama_vendor ?? $t->vendor?->nama_vendor ?? '-' }}</td>
                             <td><span class="kategori-badge">{{ $t->kategori?->nama_kategori ?? '-' }}</span></td>
                             <td>{{ $t->tanggal_jatuh_tempo ? $t->tanggal_jatuh_tempo->format('d M Y') : '-' }}</td>
                             <td>Rp {{ number_format($t->nominal, 0, ',', '.') }}</td>
@@ -110,7 +110,7 @@
                                     data-invoice="{{ $t->nomor_invoice }}"
                                     data-kontrak="{{ $t->nomor_kontrak }}"
                                     data-nama="{{ $t->nama_tagihan }}"
-                                    data-vendor="{{ $t->nama_vendor }}"
+                                    data-vendor="{{ $t->nama_vendor ?? $t->vendor?->nama_vendor }}"
                                     data-kategori="{{ $t->kategori_id }}"
                                     data-nominal="{{ (float) $t->nominal == (int) $t->nominal ? (int) $t->nominal : $t->nominal }}"
                                     data-invoice_date="{{ $t->tanggal_invoice ? $t->tanggal_invoice->format('Y-m-d') : '' }}"
@@ -257,6 +257,14 @@
 
                 <div class="form-row full">
                     <div class="form-group">
+                        <label>Deskripsi / Catatan</label>
+                        <textarea id="deskripsi" name="deskripsi" rows="2" placeholder="Catatan tambahan tagihan...">{{ old('deskripsi') }}</textarea>
+                        @error('deskripsi')<div class="field-error">{{ $message }}</div>@enderror
+                    </div>
+                </div>
+
+                <div class="form-row full">
+                    <div class="form-group">
                         <label>Upload Bukti Invoice (PDF / Gambar)</label>
                         <input
                             type="file"
@@ -364,6 +372,7 @@
         document.getElementById('tanggal_invoice').value = btn.dataset.invoice_date || '';
         document.getElementById('jatuhTempo').value = btn.dataset.jt || '';
         document.getElementById('status').value = btn.dataset.status || '';
+        document.getElementById('deskripsi').value = btn.dataset.deskripsi || '';
         updateReminderPreview(btn.dataset.jt || '');
 
         const existingWrap = document.getElementById('existingInvoiceWrap');
