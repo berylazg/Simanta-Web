@@ -8,12 +8,13 @@ use App\Http\Controllers\PembayaranController;
 use App\Http\Controllers\PengaturanController;
 use App\Http\Controllers\TagihanController;
 use Illuminate\Support\Facades\Route;
+use Illuminate\Support\Facades\Storage;
 
 Route::get('/', function () {
     return view('auth.login');
 });
 
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth'])->group(function () {
     Route::get('/dashboard', [DashboardController::class, 'index'])->name('dashboard');
 
     Route::get('/tagihan', [TagihanController::class, 'index'])->name('tagihan.index');
@@ -35,6 +36,19 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('/notifikasi/data', [NotifikasiController::class, 'data'])->name('notifikasi.data');
     Route::post('/notifikasi/{id}/dibaca', [NotifikasiController::class, 'tandaiDibaca'])->name('notifikasi.dibaca');
     Route::post('/notifikasi/dibaca-semua', [NotifikasiController::class, 'tandaiSemuaDibaca'])->name('notifikasi.dibacaSemua');
+
+    Route::get('/lampiran/{folder}/{filename}', function (string $folder, string $filename) {
+        abort_unless(in_array($folder, ['invoices', 'bukti_pembayaran'], true), 404);
+        abort_unless(
+            !str_contains($filename, '..') && !str_contains($filename, '/') && !str_contains($filename, '\\'),
+            404
+        );
+
+        $path = $folder . '/' . $filename;
+        abort_unless(Storage::disk('public')->exists($path), 404);
+
+        return Storage::disk('public')->response($path);
+    })->where('filename', '[^/]+')->name('lampiran.show');
 });
 
 require __DIR__.'/auth.php';
