@@ -68,7 +68,13 @@ class CekDanKirimReminder extends Command
                     ->where('pesan', $marker)
                     ->exists();
 
-                if ($sudahDikirim) {
+                $gagalHariIni = Reminder::where('tagihan_id', $t->id)
+                    ->where('status_kirim', 'gagal')
+                    ->where('pesan', 'LIKE', "Gagal H-{$h}:%")
+                    ->whereDate('created_at', $today)
+                    ->exists();
+
+                if ($sudahDikirim || $gagalHariIni) {
                     continue;
                 }
 
@@ -135,7 +141,13 @@ class CekDanKirimReminder extends Command
                     ->where('pesan', $marker)
                     ->exists();
 
-                if ($sudahDikirim) {
+                $gagalHariIni = Reminder::where('tagihan_id', $t->id)
+                    ->where('status_kirim', 'gagal')
+                    ->where('pesan', 'LIKE', "Gagal Overdue H+{$h}:%")
+                    ->whereDate('created_at', $today)
+                    ->exists();
+
+                if ($sudahDikirim || $gagalHariIni) {
                     continue;
                 }
 
