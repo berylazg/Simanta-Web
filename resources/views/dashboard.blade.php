@@ -24,7 +24,6 @@
 
     <div class="content">
 
-        {{-- WELCOME BANNER --}}
         <div class="welcome-banner">
             <div class="welcome-text">
                 <h2>Selamat Datang, {{ explode(' ', auth()->user()->name)[0] }}! 👋</h2>
@@ -56,7 +55,6 @@
             </div>
         </div>
 
-        {{-- STATISTIK --}}
         <div class="stats-grid">
             <div class="stat-card">
                 <div class="stat-card-top">
@@ -84,7 +82,6 @@
             </div>
         </div>
 
-        {{-- TABEL TAGIHAN PENTING --}}
         <div class="card">
             <div class="card-header">
                 <div>
@@ -108,9 +105,9 @@
                     @forelse($tagihanPenting as $t)
                     <tr>
                         <td class="td-inv">{{ $t->nomor_invoice }}</td>
-                        <td>{{ Str::limit($t->nama_tagihan, 35) }}</td>
-                        <td>{{ $t->nama_vendor ?? '-' }}</td>
-                        <td>{{ $t->kategori->nama_kategori ?? '-' }}</td>
+                        <td>{{ \Illuminate\Support\Str::limit($t->nama_tagihan, 35) }}</td>
+                        <td>{{ $t->nama_vendor ?? $t->vendor?->nama_vendor ?? '-' }}</td>
+                        <td>{{ $t->kategori?->nama_kategori ?? '-' }}</td>
                         <td>
                             @if($t->tanggal_jatuh_tempo)
                                 <span class="{{ $t->status === 'overdue' ? 'td-red' : '' }}">
@@ -151,9 +148,7 @@
             </table>
         </div>
 
-        {{-- BAWAH: Distribusi Status + Aktivitas --}}
         <div class="bottom-grid">
-
             <div class="card">
                 <div class="card-header">
                     <div>
@@ -201,7 +196,6 @@
                     @endforeach
                 </div>
             </div>
-
         </div>
 
     </div>
