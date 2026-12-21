@@ -14,7 +14,7 @@ class TagihanReminderMail extends Mailable
     public Tagihan $tagihan;
     public string $reminder;
 
-    public function __construct(Tagihan $tagihan, string $reminder)
+    public function __construct(Tagihan $tagihan, string $reminder = 'Jatuh Tempo')
     {
         $this->tagihan = $tagihan;
         $this->reminder = $reminder;
@@ -22,11 +22,11 @@ class TagihanReminderMail extends Mailable
 
     public function build()
     {
-        $subject = $this->tagihan->status == 'overdue'
+        $subject = $this->tagihan->status === 'overdue'
             ? "⚠️ Reminder {$this->reminder} - {$this->tagihan->nomor_invoice}"
             : "🔔 Reminder {$this->reminder} - {$this->tagihan->nomor_invoice}";
 
         return $this->subject($subject)
-                    ->view('emails.reminder');
+            ->view('emails.reminder');
     }
 }
