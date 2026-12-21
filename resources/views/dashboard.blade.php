@@ -15,7 +15,6 @@
 
 @include('partials.sidebar', ['active' => 'dashboard'])
 
-{{-- MAIN --}}
 <div class="main">
 
     @include('partials.topbar', [
@@ -109,23 +108,24 @@
                     @forelse($tagihanPenting as $t)
                     <tr>
                         <td class="td-inv">{{ $t->nomor_invoice }}</td>
-                        <td>
-                            {{ Str::limit($t->nama_tagihan, 35) }}
-                            <div class="td-sub">{{ $t->kategori->nama_kategori ?? '-' }}</div>
-                        </td>
+                        <td>{{ Str::limit($t->nama_tagihan, 35) }}</td>
                         <td>{{ $t->nama_vendor ?? '-' }}</td>
                         <td>{{ $t->kategori->nama_kategori ?? '-' }}</td>
                         <td>
-                            <span class="{{ $t->status === 'overdue' ? 'td-red' : '' }}">
-                                {{ $t->tanggal_jatuh_tempo->format('d M Y') }}
-                            </span>
-                            <div class="td-sub">
-                                @if($t->status === 'overdue')
-                                    Terlambat {{ (int) now()->diffInDays($t->tanggal_jatuh_tempo) }} hari
-                                @else
-                                    {{ (int) $t->tanggal_jatuh_tempo->diffInDays(now()) }} hari lagi
-                                @endif
-                            </div>
+                            @if($t->tanggal_jatuh_tempo)
+                                <span class="{{ $t->status === 'overdue' ? 'td-red' : '' }}">
+                                    {{ $t->tanggal_jatuh_tempo->format('d M Y') }}
+                                </span>
+                                <div class="td-sub">
+                                    @if($t->status === 'overdue')
+                                        Terlambat {{ (int) now()->diffInDays($t->tanggal_jatuh_tempo, true) }} hari
+                                    @else
+                                        {{ (int) $t->tanggal_jatuh_tempo->diffInDays(now(), true) }} hari lagi
+                                    @endif
+                                </div>
+                            @else
+                                -
+                            @endif
                         </td>
                         <td>Rp {{ number_format($t->nominal, 0, ',', '.') }}</td>
                         <td>
@@ -154,7 +154,6 @@
         {{-- BAWAH: Distribusi Status + Aktivitas --}}
         <div class="bottom-grid">
 
-            {{-- Distribusi Status --}}
             <div class="card">
                 <div class="card-header">
                     <div>
@@ -184,7 +183,6 @@
                 </div>
             </div>
 
-            {{-- Aktivitas Terbaru --}}
             <div class="card">
                 <div class="card-header">
                     <h3>Aktivitas Terbaru</h3>
@@ -206,8 +204,8 @@
 
         </div>
 
-    </div>{{-- end content --}}
-</div>{{-- end main --}}
+    </div>
+</div>
 
 @include('partials.notif-script')
 
