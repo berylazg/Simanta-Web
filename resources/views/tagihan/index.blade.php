@@ -70,12 +70,18 @@
                 <tbody>
                     @if($tagihans->count() > 0)
                         @foreach($tagihans as $t)
+                        @php
+                            $invoiceUrl = $t->file_invoice
+                                ? route('lampiran.show', ['folder' => dirname($t->file_invoice), 'filename' => basename($t->file_invoice)])
+                                : '';
+                            $invoiceIsImage = $t->file_invoice && preg_match('/\.(jpe?g|png|webp)$/i', $t->file_invoice);
+                        @endphp
                         <tr>
                             <td class="td-inv">
                                 {{ $t->nomor_invoice }}
-                                @if($t->file_invoice)
+                                @if($invoiceUrl)
                                     <div class="td-sub">
-                                        <a href="{{ asset('storage/' . $t->file_invoice) }}" target="_blank" style="color:#005BAC;text-decoration:underline;">
+                                        <a href="{{ $invoiceUrl }}" target="_blank" rel="noopener" style="color:#005BAC;text-decoration:underline;">
                                             Lihat Bukti Invoice
                                         </a>
                                     </div>
@@ -117,7 +123,8 @@
                                     data-jt="{{ $t->tanggal_jatuh_tempo ? $t->tanggal_jatuh_tempo->format('Y-m-d') : '' }}"
                                     data-status="{{ $t->status }}"
                                     data-deskripsi="{{ $t->deskripsi }}"
-                                    data-file="{{ $t->file_invoice ? asset('storage/' . $t->file_invoice) : '' }}"
+                                    data-file="{{ $invoiceUrl }}"
+                                    data-file-is-image="{{ $invoiceIsImage ? '1' : '0' }}"
                                     onclick="editTagihan(this)">
                                     @include('partials.icon', ['name' => 'edit'])
                                 </button>
@@ -270,12 +277,18 @@
                             type="file"
                             id="file_invoice"
                             name="file_invoice"
-                            accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/jpeg,image/png">
+                            accept=".pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp">
                         <div class="hint">
-                            Format PDF, JPG, JPEG, atau PNG • Maksimal 10 MB
+                            Format PDF, JPG, JPEG, PNG, atau WEBP • Maksimal 10 MB
                         </div>
-                        <div id="existingInvoiceWrap" style="display:none;margin-top:6px;font-size:12px;">
-                            File saat ini: <a id="existingInvoiceLink" href="#" target="_blank" style="color:#005BAC;text-decoration:underline;">Lihat Bukti Invoice</a>
+                        <div id="clientFileError" class="field-error" style="display:none;"></div>
+                        <div id="newInvoicePreview" style="display:none;margin-top:8px;font-size:12px;color:#334155;">
+                            <div id="newInvoiceName" style="margin-bottom:6px;font-weight:500;"></div>
+                            <img id="newInvoiceImg" src="" alt="Preview bukti invoice" style="display:none;max-height:140px;border-radius:8px;border:1px solid #cbd5e1;">
+                        </div>
+                        <div id="existingInvoiceWrap" style="display:none;margin-top:8px;font-size:12px;">
+                            File saat ini: <a id="existingInvoiceLink" href="#" target="_blank" rel="noopener" style="color:#005BAC;text-decoration:underline;">Lihat Bukti Invoice</a>
+                            <img id="existingInvoiceImg" src="" alt="Bukti invoice tersimpan" style="display:none;margin-top:6px;max-height:140px;border-radius:8px;border:1px solid #cbd5e1;">
                         </div>
                         @error('file_invoice')
                             <div class="field-error">{{ $message }}</div>
@@ -294,6 +307,52 @@
 </div>
 
 <script>
+    let invoicePreviewObjectUrl = null;
+
+    function resetInvoicePreview() {
+        if (invoicePreviewObjectUrl) {
+            URL.revokeObjectURL(invoicePreviewObjectUrl);
+            invoicePreviewObjectUrl = null;
+        }
+        document.getElementById('newInvoicePreview').style.display = 'none';
+        document.getElementById('newInvoiceName').textContent = '';
+        const img = document.getElementById('newInvoiceImg');
+        img.src = '';
+        img.style.display = 'none';
+        const err = document.getElementById('clientFileError');
+        err.textContent = '';
+        err.style.display = 'none';
+    }
+
+    document.getElementById('file_invoice').addEventListener('change', function () {
+        resetInvoicePreview();
+        const file = this.files[0];
+        if (!file) return;
+
+        const maxBytes = 10 * 1024 * 1024;
+        if (file.size > maxBytes) {
+            const err = document.getElementById('clientFileError');
+            err.textContent = 'Ukuran file melebihi 10 MB.';
+            err.style.display = 'block';
+            this.value = '';
+            return;
+        }
+
+        const sizeLabel = file.size >= 1024 * 1024
+            ? (file.size / (1024 * 1024)).toFixed(2) + ' MB'
+            : Math.ceil(file.size / 1024) + ' KB';
+
+        document.getElementById('newInvoiceName').textContent = '📎 ' + file.name + ' (' + sizeLabel + ')';
+        document.getElementById('newInvoicePreview').style.display = 'block';
+
+        if (file.type && file.type.startsWith('image/')) {
+            invoicePreviewObjectUrl = URL.createObjectURL(file);
+            const img = document.getElementById('newInvoiceImg');
+            img.src = invoicePreviewObjectUrl;
+            img.style.display = 'block';
+        }
+    });
+
     function updateReminderPreview(dateStr) {
         const reminderInput = document.getElementById('reminderDate');
         if (!dateStr) {
@@ -316,7 +375,11 @@
             method.remove();
         }
 
+        resetInvoicePreview();
         document.getElementById('existingInvoiceWrap').style.display = 'none';
+        const existingImg = document.getElementById('existingInvoiceImg');
+        existingImg.src = '';
+        existingImg.style.display = 'none';
 
         if (resetForm) {
             document.getElementById('formTagihan').reset();
@@ -373,15 +436,26 @@
         document.getElementById('jatuhTempo').value = btn.dataset.jt || '';
         document.getElementById('status').value = btn.dataset.status || '';
         document.getElementById('deskripsi').value = btn.dataset.deskripsi || '';
+        document.getElementById('file_invoice').value = '';
         updateReminderPreview(btn.dataset.jt || '');
 
         const existingWrap = document.getElementById('existingInvoiceWrap');
         const existingLink = document.getElementById('existingInvoiceLink');
+        const existingImg = document.getElementById('existingInvoiceImg');
         if (btn.dataset.file) {
             existingLink.href = btn.dataset.file;
             existingWrap.style.display = 'block';
+            if (btn.dataset.fileIsImage === '1') {
+                existingImg.src = btn.dataset.file;
+                existingImg.style.display = 'block';
+            } else {
+                existingImg.src = '';
+                existingImg.style.display = 'none';
+            }
         } else {
             existingWrap.style.display = 'none';
+            existingImg.src = '';
+            existingImg.style.display = 'none';
         }
     }
 </script>
