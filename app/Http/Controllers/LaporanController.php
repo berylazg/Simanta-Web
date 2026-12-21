@@ -2,11 +2,11 @@
 
 namespace App\Http\Controllers;
 
-use Illuminate\Http\Request;
-use App\Models\Tagihan;
 use App\Models\KategoriTagihan;
+use App\Models\Tagihan;
 use App\Models\Vendor;
 use Carbon\Carbon;
+use Illuminate\Http\Request;
 
 class LaporanController extends Controller
 {
@@ -17,23 +17,46 @@ class LaporanController extends Controller
         $vendors = Vendor::whereNotNull('nama_vendor')
             ->where('nama_vendor', '!=', '')
             ->orderBy('nama_vendor')
-            ->pluck('nama_vendor');
+            ->pluck('nama_vendor')
+            ->merge(
+                Tagihan::whereNotNull('nama_vendor')
+                    ->where('nama_vendor', '!=', '')
+                    ->pluck('nama_vendor')
+            )
+            ->map(fn ($v) => trim($v))
+            ->unique(fn ($v) => strtolower($v))
+            ->sort()
+            ->values();
 
         $vendorId = null;
+        $vendorLower = null;
         if ($request->filled('nama_vendor')) {
-            $vendor = Vendor::whereRaw('LOWER(nama_vendor) = ?', [strtolower(trim($request->nama_vendor))])->first();
-            if ($vendor) {
-                $vendorId = $vendor->id;
-            }
+            $vendorLower = strtolower(trim($request->nama_vendor));
+            $vendor = Vendor::whereRaw('LOWER(nama_vendor) = ?', [$vendorLower])->first();
+            $vendorId = $vendor?->id;
         }
 
-        $query = Tagihan::query();
-        if ($request->bulan)       $query->whereMonth('tanggal_jatuh_tempo', $request->bulan);
-        if ($request->tahun)       $query->whereYear('tanggal_jatuh_tempo', $request->tahun);
-        if ($vendorId)             $query->where('vendor_id', $vendorId);
-        if ($request->kategori_id) $query->where('kategori_id', $request->kategori_id);
+        $applyVendorFilter = function ($q) use ($vendorId, $vendorLower) {
+            if (!$vendorLower) {
+                return;
+            }
+            $q->where(function ($sub) use ($vendorId, $vendorLower) {
+                if ($vendorId) {
+                    $sub->where('vendor_id', $vendorId)
+                        ->orWhereRaw("LOWER(COALESCE(nama_vendor, '')) = ?", [$vendorLower]);
+                } else {
+                    $sub->whereRaw("LOWER(COALESCE(nama_vendor, '')) = ?", [$vendorLower]);
+                }
+            });
+        };
 
-        $tagihans = $query->with(['kategori'])->get();
+        $query = Tagihan::query();
+        if ($request->filled('bulan'))       $query->whereMonth('tanggal_jatuh_tempo', $request->bulan);
+        if ($request->filled('tahun'))       $query->whereYear('tanggal_jatuh_tempo', $request->tahun);
+        if ($vendorLower)                    $applyVendorFilter($query);
+        if ($request->filled('kategori_id')) $query->where('kategori_id', $request->kategori_id);
+
+        $tagihans = $query->with(['kategori', 'vendor'])->get();
 
         $totalTagihan     = $tagihans->count();
         $sudahDibayar     = $tagihans->where('status', 'paid')->count();
@@ -47,8 +70,8 @@ class LaporanController extends Controller
             $b = Carbon::now()->subMonths($i);
             $q = Tagihan::query();
 
-            if ($vendorId)             $q->where('vendor_id', $vendorId);
-            if ($request->kategori_id) $q->where('kategori_id', $request->kategori_id);
+            if ($vendorLower)                    $applyVendorFilter($q);
+            if ($request->filled('kategori_id')) $q->where('kategori_id', $request->kategori_id);
 
             $bulanList[] = [
                 'label'  => $b->format("M 'y"),
@@ -65,18 +88,18 @@ class LaporanController extends Controller
 
         $trenList = $bulanList;
 
-        $perKategori = KategoriTagihan::when($request->kategori_id, function ($q) use ($request) {
+        $perKategori = KategoriTagihan::when($request->filled('kategori_id'), function ($q) use ($request) {
                 $q->where('id', $request->kategori_id);
             })
             ->withSum([
-                'tagihans as total' => function ($q) use ($request, $vendorId) {
-                    if ($vendorId) {
-                        $q->where('vendor_id', $vendorId);
+                'tagihans as total' => function ($q) use ($request, $vendorLower, $applyVendorFilter) {
+                    if ($vendorLower) {
+                        $applyVendorFilter($q);
                     }
-                    if ($request->bulan) {
+                    if ($request->filled('bulan')) {
                         $q->whereMonth('tanggal_jatuh_tempo', $request->bulan);
                     }
-                    if ($request->tahun) {
+                    if ($request->filled('tahun')) {
                         $q->whereYear('tanggal_jatuh_tempo', $request->tahun);
                     }
                 },
