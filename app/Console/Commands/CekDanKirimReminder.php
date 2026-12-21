@@ -41,7 +41,7 @@ class CekDanKirimReminder extends Command
         $jamSekarang = now()->format('H:i');
         $jamDatabase = $setting->reminder_time ? substr($setting->reminder_time, 0, 5) : '08:00';
 
-        if ($jamSekarang !== $jamDatabase) {
+        if ($jamSekarang < $jamDatabase) {
             $this->info("Belum waktunya reminder. Sekarang {$jamSekarang}, jadwal {$jamDatabase}.");
             return self::SUCCESS;
         }
