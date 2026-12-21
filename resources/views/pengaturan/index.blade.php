@@ -15,7 +15,6 @@
 
 @include('partials.sidebar', ['active' => 'pengaturan'])
 
-{{-- MAIN --}}
 <div class="main">
 
     @include('partials.topbar', [
@@ -25,265 +24,168 @@
 
     <div class="content">
 
-    @if(session('success'))
-        <div class="alert-success">{{ session('success') }}</div>
-    @endif
+        @if(session('success'))
+            <div class="alert-success">{{ session('success') }}</div>
+        @endif
 
-    @if(session('error'))
-        <div class="alert-error">{{ session('error') }}</div>
-    @endif
+        @if(session('error'))
+            <div class="alert-error">{{ session('error') }}</div>
+        @endif
 
-    @if ($errors->any())
-        <div class="alert-error">
-            @foreach($errors->all() as $error)
-                <div>{{ $error }}</div>
-            @endforeach
-        </div>
-    @endif
-
-    <form action="{{ route('pengaturan.update') }}" method="POST">
-    @csrf
+        @if ($errors->any())
+            <div class="alert-error">
+                @foreach($errors->all() as $error)
+                    <div>{{ $error }}</div>
+                @endforeach
+            </div>
+        @endif
 
         <div class="setting-grid">
 
-            <!-- CARD PENGATURAN -->
             <div class="setting-card">
+                <div class="setting-title">Pengaturan Reminder</div>
 
-                <div class="setting-title">
-                    Pengaturan Reminder
-                </div>
+                <form id="formPengaturan" action="{{ route('pengaturan.update') }}" method="POST">
+                    @csrf
 
-            <div class="setting-item">
-
-                <div>
-
-                    <div class="setting-name">
-                        Email Admin
-                    </div>
-
-                    <div class="setting-sub">
-                        Email yang akan menerima reminder tagihan.
-                    </div>
-
-                </div>
-
-            </div>
-
-            <input
-                type="email"
-                name="admin_email"
-                class="form-input"
-                placeholder="Masukkan email admin"
-                value="{{ old('admin_email', $setting->admin_email ?? '') }}"
-                style="
-                    width:100%;
-                    padding:10px;
-                    border:1px solid #d1d5db;
-                    border-radius:8px;
-                    margin-bottom:20px;
-                ">
-                
-                <div class="mb-3">
-                    <label class="form-label">Jam Pengiriman Reminder</label>
-
-                    <input
-                        type="time"
-                        name="reminder_time"
-                        class="form-control"
-                        value="{{ old('reminder_time', $setting?->reminder_time ? substr($setting?->reminder_time,0,5) : '08:00') }}">
-                </div>
-
-                <div class="setting-item">
-
-                    <div>
-                        <strong>Aktifkan Reminder Email</strong>
-                        <br>
-                        <small style="color:#64748b;">
-                            Sistem akan mengirim reminder otomatis.
-                        </small>
+                    <div class="setting-item">
+                        <div>
+                            <div class="setting-name">Email Admin</div>
+                            <div class="setting-sub">Email yang akan menerima reminder tagihan.</div>
+                        </div>
                     </div>
 
                     <input
-                        type="checkbox"
-                        name="status"
-                        {{ $setting && $setting->status ? 'checked' : '' }}>
+                        type="email"
+                        name="admin_email"
+                        class="form-input"
+                        placeholder="Masukkan email admin"
+                        value="{{ old('admin_email', $setting->admin_email ?? '') }}"
+                        required
+                        style="width:100%;padding:10px;border:1px solid #d1d5db;border-radius:8px;margin-bottom:20px;">
 
-                </div>
+                    <div style="margin-bottom:18px;">
+                        <label class="form-label" style="display:block;font-size:13px;font-weight:600;margin-bottom:6px;">Jam Pengiriman Reminder</label>
+                        <input
+                            type="time"
+                            name="reminder_time"
+                            class="form-control"
+                            value="{{ old('reminder_time', $setting?->reminder_time ? substr($setting->reminder_time, 0, 5) : '08:00') }}"
+                            style="padding:10px;border:1px solid #d1d5db;border-radius:8px;">
+                    </div>
 
-                <div class="setting-desc">
-                    Atur kapan sistem akan mengirim email reminder kepada vendor sebelum jatuh tempo.
-                </div>
+                    <div class="setting-item">
+                        <div>
+                            <strong>Aktifkan Reminder Email</strong>
+                            <br>
+                            <small style="color:#64748b;">Sistem akan mengirim reminder otomatis.</small>
+                        </div>
+                        <input type="checkbox" name="status" value="1" {{ old('status', $setting?->status) ? 'checked' : '' }}>
+                    </div>
 
-                <div class="setting-item">
-                    <span style="font-size:13px">30 Hari Sebelum Jatuh Tempo</span>
-                    <input
-                        type="checkbox"
-                        name="h30"
-                        {{ $setting && $setting->h30 ? 'checked' : '' }}>
-                </div>
+                    <div class="setting-desc">
+                        Atur kapan sistem akan mengirim email reminder sebelum jatuh tempo.
+                    </div>
 
-                <div class="setting-item">
-                    <span style="font-size:13px">14 Hari Sebelum Jatuh Tempo</span>
-                    <input
-                        type="checkbox"
-                        name="h14"
-                        {{ $setting && $setting->h14 ? 'checked' : '' }}>
-                </div>
+                    <div class="setting-item">
+                        <span style="font-size:13px">30 Hari Sebelum Jatuh Tempo</span>
+                        <input type="checkbox" name="h30" value="1" {{ old('h30', $setting?->h30) ? 'checked' : '' }}>
+                    </div>
 
-                <div class="setting-item">
-                    <span style="font-size:13px">7 Hari Sebelum Jatuh Tempo</span>
-                    <input
-                        type="checkbox"
-                        name="h7"
-                        {{ $setting && $setting->h7 ? 'checked' : '' }}>
-                </div>
+                    <div class="setting-item">
+                        <span style="font-size:13px">14 Hari Sebelum Jatuh Tempo</span>
+                        <input type="checkbox" name="h14" value="1" {{ old('h14', $setting?->h14) ? 'checked' : '' }}>
+                    </div>
 
-                <div class="setting-item">
-                    <span style="font-size:13px">3 Hari Sebelum Jatuh Tempo</span>
-                    <input
-                        type="checkbox"
-                        name="h3"
-                        {{ $setting && $setting->h3 ? 'checked' : '' }}>
-                </div>
+                    <div class="setting-item">
+                        <span style="font-size:13px">7 Hari Sebelum Jatuh Tempo</span>
+                        <input type="checkbox" name="h7" value="1" {{ old('h7', $setting?->h7) ? 'checked' : '' }}>
+                    </div>
 
-                <div class="setting-item">
-                    <span style="font-size:13px">1 Hari Sebelum Jatuh Tempo</span>
-                    <input
-                        type="checkbox"
-                        name="h1"
-                        {{ $setting && $setting->h1 ? 'checked' : '' }}>
-                </div>
+                    <div class="setting-item">
+                        <span style="font-size:13px">3 Hari Sebelum Jatuh Tempo</span>
+                        <input type="checkbox" name="h3" value="1" {{ old('h3', $setting?->h3) ? 'checked' : '' }}>
+                    </div>
 
-                <div style="display:flex;gap:15px;margin-top:30px;">
+                    <div class="setting-item">
+                        <span style="font-size:13px">1 Hari Sebelum Jatuh Tempo</span>
+                        <input type="checkbox" name="h1" value="1" {{ old('h1', $setting?->h1) ? 'checked' : '' }}>
+                    </div>
+                </form>
 
-                    <button type="submit" class="save-btn">
+                <div style="display:flex;gap:15px;margin-top:30px;flex-wrap:wrap;">
+                    <button type="submit" form="formPengaturan" class="save-btn">
                         Simpan Pengaturan
                     </button>
 
-                </form>
-
-                <form action="{{ route('pengaturan.testEmail') }}" method="POST">
-
-                    @csrf
-
-                    <button
-                        type="submit"
-                        class="save-btn"
-                        style="background:#16a34a;">
-
-                        Kirim Email Percobaan
-
-                    </button>
-
-                </form>
-
+                    <form action="{{ route('pengaturan.testEmail') }}" method="POST" style="margin:0;">
+                        @csrf
+                        <button type="submit" class="save-btn" style="background:#16a34a;">
+                            Kirim Email Percobaan
+                        </button>
+                    </form>
                 </div>
 
                 <div class="setting-card" style="margin-top:25px;">
+                    <div class="setting-title">Riwayat Pengiriman Reminder</div>
 
-    <div class="setting-title">
-        Riwayat Pengiriman Reminder
-    </div>
-
-    <table style="width:100%;border-collapse:collapse;">
-
-        <thead>
-
-            <tr>
-
-                <th>Tanggal</th>
-
-                <th>Email</th>
-
-                <th>Status</th>
-
-            </tr>
-
-        </thead>
-
-        <tbody>
-
-        @forelse($reminders as $reminder)
-
-        <tr>
-
-            <td>{{ $reminder->waktu_kirim }}</td>
-
-            <td>{{ $reminder->email_tujuan }}</td>
-
-            <td>
-
-                @if($reminder->status_kirim=='terkirim')
-
-                    <span style="color:green;">
-                        Terkirim
-                    </span>
-
-                @elseif($reminder->status_kirim=='gagal')
-
-                    <span style="color:red;">
-                        Gagal
-                    </span>
-
-                @else
-
-                    <span style="color:orange;">
-                        Terjadwal
-                    </span>
-
-                @endif
-
-            </td>
-
-        </tr>
-
-        @empty
-
-        <tr>
-
-            <td colspan="3">
-                Belum ada riwayat reminder.
-            </td>
-
-        </tr>
-
-        @endforelse
-
-        </tbody>
-
-    </table>
-
-</div>
+                    <table style="width:100%;border-collapse:collapse;">
+                        <thead>
+                            <tr>
+                                <th>Tanggal</th>
+                                <th>Email</th>
+                                <th>Status</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            @forelse($reminders as $reminder)
+                                <tr>
+                                    <td>{{ $reminder->waktu_kirim ? \Carbon\Carbon::parse($reminder->waktu_kirim)->format('d M Y H:i') : '-' }}</td>
+                                    <td>{{ $reminder->email_tujuan ?? '-' }}</td>
+                                    <td>
+                                        @if($reminder->status_kirim === 'terkirim')
+                                            <span style="color:#16a34a;font-weight:600;">Terkirim</span>
+                                        @elseif($reminder->status_kirim === 'gagal')
+                                            <span style="color:#dc2626;font-weight:600;">Gagal</span>
+                                        @else
+                                            <span style="color:#d97706;font-weight:600;">Terjadwal</span>
+                                        @endif
+                                    </td>
+                                </tr>
+                            @empty
+                                <tr>
+                                    <td colspan="3" style="text-align:center;color:#94a3b8;padding:18px;">
+                                        Belum ada riwayat reminder.
+                                    </td>
+                                </tr>
+                            @endforelse
+                        </tbody>
+                    </table>
+                </div>
             </div>
 
-            <!-- CARD STATISTIK -->
             <div class="setting-card">
-
-                <div class="setting-title">
-                    Ringkasan Reminder
-                </div>
+                <div class="setting-title">Ringkasan Reminder Hari Ini</div>
 
                 <div class="summary-item">
                     <small>Total Reminder Hari Ini</small>
-                    <h2>18</h2>
+                    <h2>{{ $totalHariIni }}</h2>
                 </div>
 
                 <div class="summary-item">
                     <small>Berhasil</small>
-                    <h2 style="color:#10b981;">15</h2>
+                    <h2 style="color:#10b981;">{{ $berhasilHariIni }}</h2>
                 </div>
 
                 <div class="summary-item">
                     <small>Gagal</small>
-                    <h2 style="color:#ef4444;">3</h2>
+                    <h2 style="color:#ef4444;">{{ $gagalHariIni }}</h2>
                 </div>
-
             </div>
 
         </div>
-        </form>
-    </div>{{-- end content --}}
-</div>{{-- end main --}}
+    </div>
+</div>
 
 @include('partials.notif-script')
 
