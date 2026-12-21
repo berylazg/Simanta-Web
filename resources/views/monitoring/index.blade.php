@@ -24,7 +24,6 @@
 
     <div class="content">
 
-        {{-- STAT CARDS --}}
         <div class="stat-grid">
             <div class="stat-card blue">
                 <div class="stat-card-top"><div class="stat-icon blue">@include('partials.icon', ['name' => 'file-text'])</div></div>
@@ -53,10 +52,9 @@
             </div>
         </div>
 
-        {{-- FILTER BAR --}}
         <form method="GET" action="{{ route('monitoring.index') }}">
             <div class="filter-bar">
-                <input type="text" name="search" placeholder="Cari no. invoice, nama tagihan..." value="{{ request('search') }}">
+                <input type="text" name="search" placeholder="Cari no. invoice, nama tagihan, vendor..." value="{{ request('search') }}">
 
                 <select name="nama_vendor">
                     <option value="">Semua Vendor</option>
@@ -89,7 +87,6 @@
             </div>
         </form>
 
-        {{-- INFO + TABEL --}}
         <div class="info-row">
             <p>Menampilkan <strong>{{ $tagihans->count() }}</strong> tagihan</p>
         </div>
@@ -113,14 +110,9 @@
                     @forelse($tagihans as $t)
                     <tr>
                         <td class="td-inv">{{ $t->nomor_invoice }}</td>
-                        <td>
-                            {{ Str::limit($t->nama_tagihan, 38) }}
-                            @if($t->vendor)
-                                <div class="td-sub">{{ $t->nama_vendor }}</div>
-                            @endif
-                        </td>
-                        <td>{{ Str::limit($t->nama_vendor ?? '-', 20) }}</td>
-                        <td>{{ $t->kategori->nama_kategori ?? '-' }}</td>
+                        <td>{{ \Illuminate\Support\Str::limit($t->nama_tagihan, 38) }}</td>
+                        <td>{{ \Illuminate\Support\Str::limit($t->nama_vendor ?? $t->vendor?->nama_vendor ?? '-', 20) }}</td>
+                        <td>{{ $t->kategori?->nama_kategori ?? '-' }}</td>
                         <td>{{ $t->tanggal_invoice ? $t->tanggal_invoice->format('d M Y') : '-' }}</td>
                         <td>
                             @if($t->tanggal_jatuh_tempo)
