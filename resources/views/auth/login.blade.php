@@ -15,15 +15,15 @@
     <!-- ===== BARIS LOGO MITRA ===== -->
     <div class="auth-partners">
         <div class="partner-logo">
-           <img class="partner-logo-img" src="../asset/img/di.png">
+           <img class="partner-logo-img" src="{{ asset('asset/img/di.png') }}" alt="Danantara Indonesia">
         </div>
 
         <div class="partner-logo">
-            <img class="partner-logo-img" src="../asset/img/id.png">
+            <img class="partner-logo-img" src="{{ asset('asset/img/id.png') }}" alt="IDSurvey">
         </div>
 
          <div class="partner-logo">
-            <img class="partner-logo-img" src="../asset/img/si.png">
+            <img class="partner-logo-img" src="{{ asset('asset/img/si.png') }}" alt="PT Surveyor Indonesia">
         </div>
     </div>
 
