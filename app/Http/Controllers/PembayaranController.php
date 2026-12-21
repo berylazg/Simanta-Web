@@ -39,12 +39,6 @@ class PembayaranController extends Controller
         return view('pembayaran.index', compact('tagihans', 'riwayatPembayarans'));
     }
 
-    public function getTagihan($id)
-    {
-        $tagihan = Tagihan::with(['kategori', 'vendor', 'reminders'])->findOrFail($id);
-        return response()->json($tagihan);
-    }
-
     public function store(Request $request)
     {
         $this->ensureSchemaReady();
@@ -53,7 +47,6 @@ class PembayaranController extends Controller
             'tagihan_id'      => 'required|exists:tagihans,id',
             'tanggal_bayar'   => 'required|date',
             'metode_bayar'    => 'required|in:transfer_bank,tunai,cek,giro,lainnya',
-            'jumlah_bayar'    => 'required|numeric|min:0',
             'nomor_referensi' => 'nullable|string|max:255',
             'catatan'         => 'nullable|string',
             'file_bukti'      => 'nullable|file|mimes:pdf,jpg,jpeg,png,webp|max:10240',
@@ -62,7 +55,6 @@ class PembayaranController extends Controller
             'tanggal_bayar.required' => 'Tanggal bayar wajib diisi.',
             'metode_bayar.required'  => 'Metode pembayaran wajib dipilih.',
             'metode_bayar.in'        => 'Metode pembayaran tidak valid.',
-            'jumlah_bayar.required'  => 'Jumlah bayar wajib diisi.',
             'file_bukti.uploaded'    => 'File bukti pembayaran gagal diunggah. Pastikan ukuran tidak melebihi 10 MB.',
             'file_bukti.mimes'       => 'Bukti pembayaran harus berformat PDF, JPG, JPEG, PNG, atau WEBP.',
             'file_bukti.max'         => 'Ukuran file bukti pembayaran maksimal 10 MB.',
@@ -98,7 +90,7 @@ class PembayaranController extends Controller
                     'tagihan_id'      => $tagihan->id,
                     'user_id'         => auth()->id(),
                     'tanggal_bayar'   => $validated['tanggal_bayar'],
-                    'jumlah_bayar'    => $validated['jumlah_bayar'],
+                    'jumlah_bayar'    => $tagihan->nominal,
                     'metode_bayar'    => $validated['metode_bayar'],
                     'nomor_referensi' => $validated['nomor_referensi'] ?? null,
                     'file_bukti'      => $filePath,
