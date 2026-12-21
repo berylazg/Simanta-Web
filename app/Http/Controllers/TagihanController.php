@@ -5,18 +5,24 @@ namespace App\Http\Controllers;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Facades\Storage;
 use App\Models\Tagihan;
 use App\Models\KategoriTagihan;
+use App\Models\Vendor;
 use App\Services\AktivitasService;
 use Carbon\Carbon;
 
 class TagihanController extends Controller
 {
     /**
-     * Pastikan kolom nama_vendor tersedia dan kategori_id / vendor_id boleh kosong di PostgreSQL
+     * Pastikan kolom nama_vendor tersedia di PostgreSQL
      */
     private function ensureSchemaReady(): void
     {
+        if (DB::getDriverName() !== 'pgsql') {
+            return;
+        }
+
         if (!Schema::hasColumn('tagihans', 'nama_vendor')) {
             DB::statement('ALTER TABLE tagihans ADD COLUMN IF NOT EXISTS nama_vendor VARCHAR(255) NULL');
         }
@@ -37,19 +43,17 @@ class TagihanController extends Controller
     {
         $query = Tagihan::with(['kategori']);
 
-        if ($request->search) {
-            $query->where(function ($q) use ($request) {
-                $q->where('nomor_invoice', 'like', '%' . $request->search . '%')
-                    ->orWhere('nama_tagihan', 'like', '%' . $request->search . '%');
+        if ($request->filled('search')) {$keyword = '%' . strtolower(trim($request->search)) . '\%';$query->where(function ($q) use ($keyword) {
+                $q->whereRaw('LOWER(nomor_invoice) LIKE ?', [$keyword])
+                    ->orWhereRaw('LOWER(nama_tagihan) LIKE ?', [$keyword])
+                    ->orWhereRaw('LOWER(COALESCE(nama_vendor, \'\')) LIKE ?', [$keyword]);
             });
         }
 
-        $tagihans = $query->orderBy('created_at', 'desc')->get();
+        $tagihans = $query->orderBy('created_at', 'desc')->get();$kategoris = KategoriTagihan::orderBy('nama_kategori')->get();
 
-        $kategoris = KategoriTagihan::all();
-
-        $nextInvoice = 'INV-' . date('Y') . '-' .
-            str_pad(Tagihan::count() + 1, 3, '0', STR_PAD_LEFT);
+        $nextNumber = (Tagihan::max('id') ?? 0) + 1;
+        $nextInvoice = 'INV-' . date('Y') . '-' . str_pad($nextNumber, 3, '0', STR_PAD_LEFT);
 
         return view('tagihan.index', compact(
             'tagihans',
@@ -65,34 +69,54 @@ class TagihanController extends Controller
     {
         $this->ensureSchemaReady();
 
-        $request->validate([
-            'nomor_invoice'       => 'required|unique:tagihans,nomor_invoice',
-            'nama_tagihan'        => 'required',
+        $validated =$request->validate([
+            'nomor_invoice'       => 'required|string|max:255|unique:tagihans,nomor_invoice',
+            'nama_tagihan'        => 'required|string|max:255',
             'nama_vendor'         => 'required|string|max:255',
-            'kategori_id'         => 'nullable|exists:kategori_tagihans,id',
+            'kategori_id'         => 'required|exists:kategori_tagihans,id',
+            'nomor_kontrak'       => 'nullable|string|max:255',
             'nominal'             => 'required|numeric|min:0',
             'tanggal_invoice'     => 'required|date',
             'tanggal_jatuh_tempo' => 'required|date|after_or_equal:tanggal_invoice',
-            'status'              => 'required',
+            'status'              => 'required|in:draft,upcoming,overdue,paid',
+            'deskripsi'           => 'nullable|string',
+            'file_invoice'        => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ], [
+            'kategori_id.required'  => 'Kategori wajib dipilih.',
+            'kategori_id.exists'    => 'Kategori yang dipilih tidak valid.',
+            'status.in'             => 'Status tagihan tidak valid.',
+            'file_invoice.mimes'    => 'Bukti invoice harus berformat PDF, JPG, JPEG, atau PNG.',
+            'file_invoice.max'      => 'Ukuran file bukti invoice maksimal 10 MB.',
         ]);
 
-        $tanggalReminder = Carbon::parse($request->tanggal_jatuh_tempo)
+        $filePath = null;
+        if ($request->hasFile('file_invoice')) {
+            $filePath =$request->file('file_invoice')->store('invoices', 'public');
+        }
+
+        $vendor = Vendor::firstOrCreate([
+            'nama_vendor' => trim($validated['nama_vendor']),
+        ]);
+
+        $tanggalReminder = Carbon::parse($validated['tanggal_jatuh_tempo'])
             ->subDays(7)
             ->format('Y-m-d');
 
         $tagihan = Tagihan::create([
             'user_id'             => auth()->id(),
-            'nama_vendor'         => $request->nama_vendor,
-            'kategori_id'         => $request->kategori_id,
-            'nomor_invoice'       => $request->nomor_invoice,
-            'nama_tagihan'        => $request->nama_tagihan,
-            'nomor_kontrak'       => $request->nomor_kontrak,
-            'nominal'             => $request->nominal,
-            'tanggal_invoice'     => $request->tanggal_invoice,
-            'tanggal_jatuh_tempo' => $request->tanggal_jatuh_tempo,
+            'vendor_id'           => $vendor->id,
+            'nama_vendor'         => $vendor->nama_vendor,
+            'kategori_id'         => $validated['kategori_id'],
+            'nomor_invoice'       => $validated['nomor_invoice'],
+            'nama_tagihan'        => $validated['nama_tagihan'],
+            'nomor_kontrak'       => $validated['nomor_kontrak'] ?? null,
+            'nominal'             => $validated['nominal'],
+            'tanggal_invoice'     => $validated['tanggal_invoice'],
+            'tanggal_jatuh_tempo' => $validated['tanggal_jatuh_tempo'],
             'tanggal_reminder'    => $tanggalReminder,
-            'status'              => $request->status,
-            'deskripsi'           => $request->deskripsi,
+            'status'              => $validated['status'],
+            'deskripsi'           => $validated['deskripsi'] ?? null,
+            'file_invoice'        => $filePath,
         ]);
 
         AktivitasService::log(
@@ -110,67 +134,30 @@ class TagihanController extends Controller
     /**
      * Update Tagihan
      */
-    public function update(Request $request, Tagihan $tagihan)
+    public function update(Request $request, Tagihan$tagihan)
     {
         $this->ensureSchemaReady();
 
-        $request->validate([
-            'nomor_invoice'       => 'required|unique:tagihans,nomor_invoice,' . $tagihan->id,
-            'nama_tagihan'        => 'required',
+        $validated =$request->validate([
+            'nomor_invoice'       => 'required|string|max:255|unique:tagihans,nomor_invoice,' . $tagihan->id,
+            'nama_tagihan'        => 'required|string|max:255',
             'nama_vendor'         => 'required|string|max:255',
-            'kategori_id'         => 'nullable|exists:kategori_tagihans,id',
+            'kategori_id'         => 'required|exists:kategori_tagihans,id',
+            'nomor_kontrak'       => 'nullable|string|max:255',
             'nominal'             => 'required|numeric|min:0',
             'tanggal_invoice'     => 'required|date',
             'tanggal_jatuh_tempo' => 'required|date|after_or_equal:tanggal_invoice',
-            'status'              => 'required',
+            'status'              => 'required|in:draft,upcoming,overdue,paid',
+            'deskripsi'           => 'nullable|string',
+            'file_invoice'        => 'nullable|file|mimes:pdf,jpg,jpeg,png|max:10240',
+        ], [
+            'kategori_id.required'  => 'Kategori wajib dipilih.',
+            'kategori_id.exists'    => 'Kategori yang dipilih tidak valid.',
+            'status.in'             => 'Status tagihan tidak valid.',
+            'file_invoice.mimes'    => 'Bukti invoice harus berformat PDF, JPG, JPEG, atau PNG.',
+            'file_invoice.max'      => 'Ukuran file bukti invoice maksimal 10 MB.',
         ]);
 
-        $tanggalReminder = Carbon::parse($request->tanggal_jatuh_tempo)
-            ->subDays(7)
-            ->format('Y-m-d');
-
-        $tagihan->update([
-            'nama_vendor'         => $request->nama_vendor,
-            'kategori_id'         => $request->kategori_id,
-            'nomor_invoice'       => $request->nomor_invoice,
-            'nama_tagihan'        => $request->nama_tagihan,
-            'nomor_kontrak'       => $request->nomor_kontrak,
-            'nominal'             => $request->nominal,
-            'tanggal_invoice'     => $request->tanggal_invoice,
-            'tanggal_jatuh_tempo' => $request->tanggal_jatuh_tempo,
-            'tanggal_reminder'    => $tanggalReminder,
-            'status'              => $request->status,
-            'deskripsi'           => $request->deskripsi,
-        ]);
-
-        AktivitasService::log(
-            'Edit Tagihan',
-            'Tagihan',
-            $tagihan->id,
-            'Mengubah tagihan ' . $tagihan->nomor_invoice
-        );
-
-        return redirect()
-            ->route('tagihan.index')
-            ->with('success', 'Tagihan berhasil diperbarui.');
-    }
-
-    /**
-     * Hapus Tagihan
-     */
-    public function destroy(Tagihan $tagihan)
-    {
-        AktivitasService::log(
-            'Hapus Tagihan',
-            'Tagihan',
-            $tagihan->id,
-            'Menghapus tagihan ' . $tagihan->nomor_invoice
-        );
-
-        $tagihan->delete();
-
-        return redirect()
-            ->route('tagihan.index')
-            ->with('success', 'Tagihan berhasil dihapus.');
-    }
-}
+        $filePath =$tagihan->file_invoice;
+        if ($request->hasFile('file_invoice')) {
+            if ($tagihan->file_invoice && Storage::
