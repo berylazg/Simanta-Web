@@ -12,13 +12,12 @@ class AktivitasService
         ?string $modelType = null,
         ?int $modelId = null,
         ?string $keterangan = null
-    ): void
-    {
+    ): void {
         AktivitasLog::create([
-            'user_id' => Auth::id() ?? 1,
-            'aksi' => $aksi,
+            'user_id'    => Auth::id(),
+            'aksi'       => $aksi,
             'model_tipe' => $modelType,
-            'model_id' => $modelId,
+            'model_id'   => $modelId,
             'keterangan' => $keterangan,
             'created_at' => now(),
         ]);
